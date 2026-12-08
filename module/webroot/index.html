@@ -172,6 +172,19 @@
               <span class="switch"><input id="magicdns-enabled" type="checkbox" role="switch" data-requires-bridge disabled><span class="switch-track" aria-hidden="true"></span></span>
             </label>
             <p class="local-message" id="magicdns-status" role="status" aria-live="polite" hidden></p>
+            <div class="route-priority-block">
+              <label class="field-label" for="route-priority" data-i18n="network.routePriority"></label>
+              <p class="setting-hint" data-i18n="network.routePriorityDescription"></p>
+              <div class="route-priority-row">
+                <input id="route-priority" type="number" min="10000" max="31999" step="1" inputmode="numeric" placeholder="13001" data-requires-bridge disabled autocomplete="off">
+                <button class="button primary compact" id="route-priority-save" type="button" data-requires-bridge disabled data-i18n="network.routePrioritySave"></button>
+              </div>
+              <div class="route-priority-presets">
+                <button class="button secondary compact" id="route-priority-default" type="button" data-requires-bridge disabled data-i18n="network.routePriorityDefault"></button>
+                <button class="button secondary compact" id="route-priority-lan" type="button" data-requires-bridge disabled data-i18n="network.routePriorityLan"></button>
+              </div>
+              <p class="local-message" id="route-priority-message" role="status" aria-live="polite" hidden></p>
+            </div>
             <label class="field-label network-routes-label" for="advertise-routes" data-i18n="network.routes"></label>
             <input id="advertise-routes" type="text" data-i18n-placeholder="network.routesPlaceholder" data-requires-bridge disabled spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="advertise-routes-error">
             <p class="local-message" id="advertise-routes-error" data-kind="error" hidden></p>

@@ -173,6 +173,9 @@ var messages = map[string][3]string{
 	"操作失败":                                        {"操作失败：", "操作失敗：", "Operation failed: "},
 	"无法打开控制台，请安装或启用浏览器后重试":                        {"无法打开控制台，请安装或启用浏览器后重试。", "無法開啟控制台，請安裝或啟用瀏覽器後重試。", "Could not open the console. Install or enable a browser and try again."},
 	"浏览器授权":                                       {"请在浏览器中登录：", "請在瀏覽器中登入：", "Sign in using your browser:"},
+	"路由表优先级必须在 10000 到 31999 之间":                  {"路由表优先级必须在 10000 到 31999 之间。", "路由表優先級必須在 10000 到 31999 之間。", "Routing rule priority must be between 10000 and 31999."},
+	"无法保存路由表优先级":                                  {"无法保存路由表优先级。", "無法儲存路由表優先級。", "Could not save the routing rule priority."},
+	"无法应用路由表优先级":                                  {"路由表优先级已保存，但实时应用失败，重启服务后生效。", "路由表優先級已儲存，但即時套用失敗，重新啟動服務後生效。", "Routing rule priority was saved, but live update failed; restart the service to apply."},
 }
 
 func tr(key, locale string) string {

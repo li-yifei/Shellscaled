@@ -37,6 +37,16 @@ const socketPath = dataDir + "/run/tailscaled.sock"
 // setExitNodeIPv6 writes it. It is a variable for tests.
 var exitNodeIPv6LocalFile = dataDir + "/exit-node-ipv6-local"
 
+// routeRulePriorityFile stores an optional custom ip-rule priority (10000..31999)
+// for tailscaled's Android fallback table-52 rule (default 13001).
+var routeRulePriorityFile = dataDir + "/route-rule-priority"
+
+const (
+	defaultRouteRulePriority = 13001
+	minRouteRulePriority     = 10000
+	maxRouteRulePriority     = 31999
+)
+
 const taildropPathFile = dataDir + "/taildrop-path"
 const (
 	taildropStagingDir = dataDir + "/taildrop-staging"
@@ -199,6 +209,7 @@ type request struct {
 	AdvertiseRoutes   *string        `json:"advertiseRoutes,omitempty"`
 	AdvertiseExitNode *bool          `json:"advertiseExitNode,omitempty"`
 	ExitNodeIPv6      *bool          `json:"exitNodeIPv6,omitempty"`
+	RouteRulePriority *int           `json:"routeRulePriority,omitempty"`
 	MagicDNSEnabled   *bool          `json:"magicDNSEnabled,omitempty"`
 	Path              string         `json:"path,omitempty"`
 	Settings          *settingsPatch `json:"settings,omitempty"`
@@ -215,6 +226,7 @@ type response struct {
 	ExitNodeOnline               *bool               `json:"exitNodeOnline,omitempty"`
 	ExitNodeIPv6                 *bool               `json:"exitNodeIPv6,omitempty"`
 	ExitNodeIPv6Takeover         bool                `json:"exitNodeIPv6Takeover"`
+	RouteRulePriority            int                 `json:"routeRulePriority"`
 	MagicDNSEnabled              bool                `json:"magicDNSEnabled"`
 	LoginURL                     string              `json:"loginURL,omitempty"`
 	Error                        string              `json:"error,omitempty"`
@@ -395,7 +407,7 @@ func (b *backend) status(ctx context.Context) response {
 
 func (b *backend) statusWithLocal(ctx context.Context) (response, localStatus) {
 	dnsRequest, dnsRequestError := readMagicDNSRequest()
-	r := response{OK: true, State: "ServiceStopped", Version: b.moduleVersion(), IPs: []string{}, UpdateChannel: readUpdateChannel(b.updateDataDir(), b.module), ExitNodeIPv6Takeover: exitNodeIPv6Takeover(), MagicDNS: readMagicDNSState(magicDNSStatePath, time.Now()), MagicDNSEnabled: dnsRequest.Enabled, TaildropPath: readTaildropPath()}
+	r := response{OK: true, State: "ServiceStopped", Version: b.moduleVersion(), IPs: []string{}, UpdateChannel: readUpdateChannel(b.updateDataDir(), b.module), ExitNodeIPv6Takeover: exitNodeIPv6Takeover(), RouteRulePriority: readRouteRulePriority(), MagicDNS: readMagicDNSState(magicDNSStatePath, time.Now()), MagicDNSEnabled: dnsRequest.Enabled, TaildropPath: readTaildropPath()}
 	var st localStatus
 	if err := b.api(ctx, "GET", "status?peers=false", nil, &st); err != nil {
 		if _, statErr := os.Stat(socketPath); statErr == nil {
@@ -872,6 +884,103 @@ func (b *backend) setExitNode(ctx context.Context, target string) response {
 func exitNodeIPv6Takeover() bool {
 	_, err := os.Stat(exitNodeIPv6LocalFile)
 	return err != nil
+}
+
+func readRouteRulePriority() int {
+	data, err := os.ReadFile(routeRulePriorityFile)
+	if err != nil {
+		return defaultRouteRulePriority
+	}
+	v, err := strconv.Atoi(strings.TrimSpace(string(data)))
+	if err != nil || v < minRouteRulePriority || v > maxRouteRulePriority {
+		return defaultRouteRulePriority
+	}
+	return v
+}
+
+var applyRouteRulePriorityFunc = applyRouteRulePriority
+
+// applyRouteRulePriority live-updates Android's fallback table-52 ip rules
+// (IPv4 and IPv6) when table-52 fallback rules are currently present. The new
+// rule is added before removing stale priorities so traffic never drops.
+func applyRouteRulePriority(ctx context.Context, pref int) error {
+	for _, fam := range []string{"-4", "-6"} {
+		out, err := exec.CommandContext(ctx, "/system/bin/ip", fam, "rule", "show").CombinedOutput()
+		if err != nil {
+			if fam == "-6" {
+				continue
+			}
+			return fmt.Errorf("ip %s rule show: %w", fam, err)
+		}
+		var existing []int
+		hasTarget := false
+		for _, line := range strings.Split(string(out), "\n") {
+			fields := strings.Fields(line)
+			if len(fields) < 6 || !strings.HasSuffix(fields[0], ":") {
+				continue
+			}
+			// Match only our fallback rule: "<pref>: from all fwmark 0x0/0x10030000 lookup 52"
+			if !strings.Contains(line, "fwmark 0x0/0x10030000") ||
+				!strings.Contains(line, "lookup 52") ||
+				strings.Contains(line, " to ") {
+				continue
+			}
+			p, err := strconv.Atoi(strings.TrimSuffix(fields[0], ":"))
+			if err != nil || p < minRouteRulePriority || p > maxRouteRulePriority {
+				continue
+			}
+			if p == pref {
+				hasTarget = true
+			} else {
+				existing = append(existing, p)
+			}
+		}
+		if len(existing) == 0 && !hasTarget {
+			// Daemon is stopped or has no table-52 fallback rule installed yet.
+			continue
+		}
+		if !hasTarget {
+			if addOut, err := exec.CommandContext(ctx, "/system/bin/ip", fam, "rule", "add",
+				"pref", strconv.Itoa(pref), "fwmark", "0x0/0x10030000", "table", "52").CombinedOutput(); err != nil {
+				if !strings.Contains(string(addOut), "File exists") {
+					return fmt.Errorf("ip %s rule add pref %d: %w", fam, pref, err)
+				}
+			}
+		}
+		for _, oldPref := range existing {
+			_, _ = exec.CommandContext(ctx, "/system/bin/ip", fam, "rule", "del",
+				"pref", strconv.Itoa(oldPref), "fwmark", "0x0/0x10030000", "table", "52").CombinedOutput()
+		}
+	}
+	return nil
+}
+
+func (b *backend) setRouteRulePriority(ctx context.Context, pref int) response {
+	if pref < minRouteRulePriority || pref > maxRouteRulePriority {
+		return failed("路由表优先级必须在 10000 到 31999 之间")
+	}
+	if pref == defaultRouteRulePriority {
+		if err := os.Remove(routeRulePriorityFile); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return failed("无法保存路由表优先级")
+		}
+	} else {
+		if err := os.MkdirAll(filepath.Dir(routeRulePriorityFile), 0700); err != nil {
+			return failed("无法保存路由表优先级")
+		}
+		tmp := routeRulePriorityFile + ".new"
+		if err := os.WriteFile(tmp, []byte(strconv.Itoa(pref)+"\n"), 0600); err != nil {
+			_ = os.Remove(tmp)
+			return failed("无法保存路由表优先级")
+		}
+		if err := os.Rename(tmp, routeRulePriorityFile); err != nil {
+			_ = os.Remove(tmp)
+			return failed("无法保存路由表优先级")
+		}
+	}
+	if err := applyRouteRulePriorityFunc(ctx, pref); err != nil {
+		return failed("无法应用路由表优先级")
+	}
+	return b.status(ctx)
 }
 
 // setMagicDNS persists the MagicDNS opt-in; the proxy applies it at once.
@@ -1597,6 +1706,7 @@ func decodeRequest(encoded string) (request, error) {
 		"settings":       {"action": true, "locale": true, "settings": true}, "command": {"action": true, "locale": true, "command": true},
 		"exit-node":      {"action": true, "locale": true, "exitNode": true},
 		"exit-node-ipv6": {"action": true, "locale": true, "exitNodeIPv6": true},
+		"route-priority": {"action": true, "locale": true, "routeRulePriority": true},
 		"advertise":      {"action": true, "locale": true, "advertiseRoutes": true, "advertiseExitNode": true},
 		"magicdns":       {"action": true, "locale": true, "magicDNSEnabled": true},
 		"taildrop-list":  {"action": true, "locale": true, "path": true}, "taildrop-path": {"action": true, "locale": true, "path": true}, "taildrop-receive": {"action": true, "locale": true, "path": true},
@@ -1633,6 +1743,13 @@ func decodeRequest(encoded string) (request, error) {
 	case "exit-node-ipv6":
 		if r.ExitNodeIPv6 == nil {
 			return r, errors.New("请求参数不匹配")
+		}
+	case "route-priority":
+		if r.RouteRulePriority == nil {
+			return r, errors.New("请求参数不匹配")
+		}
+		if *r.RouteRulePriority < minRouteRulePriority || *r.RouteRulePriority > maxRouteRulePriority {
+			return r, errors.New("路由表优先级必须在 10000 到 31999 之间")
 		}
 	case "exit-node":
 		for key := range inputFields {
@@ -1837,6 +1954,8 @@ func main() {
 				r = b.setSettings(ctx, req.Settings)
 			case "exit-node-ipv6":
 				r = b.setExitNodeIPv6(ctx, *req.ExitNodeIPv6)
+			case "route-priority":
+				r = b.setRouteRulePriority(ctx, *req.RouteRulePriority)
 			case "exit-node":
 				r = b.setExitNode(ctx, req.ExitNode)
 			case "advertise":

@@ -177,6 +177,12 @@ input[type="text"], input[type="search"] { display: block; width: 100%; min-widt
 #advertise-routes[aria-invalid="true"] { border-color: var(--danger); }
 .network-role-card .exit-node-toggle { padding: 8px 0 16px; }
 .network-routes-label { margin-top: 18px; }
+.route-priority-block { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.route-priority-block .setting-hint { margin: 4px 0 10px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.route-priority-row { display: flex; align-items: center; gap: 10px; }
+.route-priority-row input { flex: 1; min-width: 0; }
+.route-priority-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.route-priority-presets .button.compact { min-height: 36px; padding: 0 12px; font-size: 12px; }
 .network-toggle { margin-top: 10px; padding: 16px 0 12px; }
 .network-save { width: 100%; margin-top: 8px; }
 .network-role-card .local-message { margin-top: 12px; font-size: 11px; }

@@ -44,6 +44,7 @@
     exitNodeEnabled: $("exit-node-enabled"), exitNodePicker: $("exit-node-picker"),
     advertiseRoutes: $("advertise-routes"), advertiseExitNode: $("advertise-exit-node"), advertiseSave: $("advertise-save"),
     networkMessage: $("network-message"), exitNodeSummary: $("exit-node-summary"), exitNodeIpv6: $("exit-node-ipv6"), exitNodeIpv6Takeover: $("exit-node-ipv6-takeover"), magicDNSStatus: $("magicdns-status"), magicDNSEnabled: $("magicdns-enabled"),
+    routePriority: $("route-priority"), routePrioritySave: $("route-priority-save"), routePriorityDefault: $("route-priority-default"), routePriorityLan: $("route-priority-lan"), routePriorityMessage: $("route-priority-message"),
     advertiseRoutesError: $("advertise-routes-error"), advertiseMessage: $("advertise-message"),
     advertiseExitDescription: $("advertise-exit-description"),
     taildropPath: $("taildrop-path"), taildropReceive: $("taildrop-receive"),
@@ -66,6 +67,7 @@
     binary: null, binaryFeedback: "", binaryError: null, binaryErrorKind: "", binaryRequestVersion: 0, queuedBinaryAction: "", queuedBinaryContext: null,
     updateChannel: null, binaryChannelPending: null,
     networkFeedback: "", networkError: null, advertiseFeedback: "", advertiseError: null,
+    routePriorityDraft: null, routePriorityFeedback: "", routePriorityError: null,
     networkDraft: { exitNode: null, routes: null, advertiseExitNode: null },
     networkRequestVersion: 0, exitNodeEnabledDraft: null, exitIpv6Pending: null, magicDNSPending: null,
     exitNodes: null, exitNodesLoading: false, exitNodesError: null, exitNodesRequestVersion: 0,
@@ -81,7 +83,7 @@
   let feedbackEpoch = 0;
   const feedbackTimers = new Map();
   const feedbackDefaults = {
-    notice: null, networkFeedback: "", advertiseFeedback: "", taildropFeedback: "",
+    notice: null, networkFeedback: "", advertiseFeedback: "", routePriorityFeedback: "", taildropFeedback: "",
     binaryFeedback: "", loginOpened: false,
   };
 
@@ -689,6 +691,59 @@
     setLocalMessage(ui.advertiseMessage, state.advertiseError ? t("network.advertiseFailed") + " " + viewText(state.advertiseError) :
       state.advertiseFeedback === "saved" ? t("network.advertiseSaved") : "", state.advertiseError ? "error" : "info");
     ui.advertiseExitDescription.textContent = t(exitAdvertisementBlocked() ? "network.exitAdvertisementBlocked" : "network.exitAdvertisementDescription");
+
+    const currentPref = state.status && Number.isInteger(state.status.routeRulePriority) ? state.status.routeRulePriority : 13001;
+    if (state.routePriorityDraft === null && !ui.routePriority.matches(":focus")) {
+      ui.routePriority.value = state.status ? String(currentPref) : "";
+    } else if (state.routePriorityDraft !== null) {
+      ui.routePriority.value = state.routePriorityDraft;
+    }
+    const prefErr = state.routePriorityDraft !== null ? validateRoutePriority(state.routePriorityDraft) : "";
+    ui.routePriority.setAttribute("aria-invalid", String(Boolean(prefErr)));
+    const prefMsg = state.busyAction === "route-priority" ? t("network.routePriorityApplying") :
+      prefErr ? t(prefErr) :
+      state.routePriorityError ? t("network.routePriorityFailed") + " " + viewText(state.routePriorityError) :
+      state.routePriorityFeedback ? t("network.routePrioritySaved", { value: state.routePriorityFeedback }) : "";
+    setLocalMessage(ui.routePriorityMessage, prefMsg, prefErr || state.routePriorityError ? "error" : "info");
+  }
+
+  function validateRoutePriority(raw) {
+    const text = String(raw || "").trim();
+    if (!/^\d+$/.test(text)) return "network.routePriorityInvalid";
+    const num = Number(text);
+    if (!Number.isInteger(num) || num < 10000 || num > 31999) return "network.routePriorityInvalid";
+    return "";
+  }
+
+  async function applyRoutePriority(value) {
+    const pref = Number(String(value).trim());
+    if (state.busy || !state.available || !state.pageActive || !state.status || validateRoutePriority(pref)) {
+      updateControls();
+      return;
+    }
+    const version = ++state.networkRequestVersion;
+    const context = feedbackContext();
+    state.busy = true;
+    state.busyAction = "route-priority";
+    state.routePriorityError = null;
+    clearFeedback("routePriorityFeedback");
+    updateControls();
+    try {
+      const result = requireSuccess(await rpc({ action: "route-priority", routeRulePriority: pref }));
+      const status = typeof result.state === "string" ? result : requireSuccess(await rpc({ action: "status" }));
+      if (!state.pageActive || version !== state.networkRequestVersion) return;
+      state.routePriorityDraft = null;
+      renderStatus(status);
+      setFeedback("routePriorityFeedback", String(pref), renderNetwork, context);
+    } catch (error) {
+      if (state.pageActive && version === state.networkRequestVersion) {
+        state.routePriorityError = errorView(error);
+        state.refreshAfterBusy = true;
+        markFreshness("verify");
+      }
+    } finally {
+      finishBusy();
+    }
   }
 
   function magicDNSOn() {
@@ -1082,6 +1137,13 @@
     ui.advertiseRoutes.disabled = networkDisabled;
     ui.exitNodeIpv6Takeover.disabled = disabled || !state.status;
     ui.magicDNSEnabled.disabled = disabled || !state.status;
+    const prefBusy = disabled || !state.status;
+    const currentPref = state.status && Number.isInteger(state.status.routeRulePriority) ? state.status.routeRulePriority : 13001;
+    const rawPref = state.routePriorityDraft !== null ? state.routePriorityDraft : ui.routePriority.value;
+    ui.routePriority.disabled = prefBusy;
+    ui.routePriorityDefault.disabled = prefBusy || currentPref === 13001;
+    ui.routePriorityLan.disabled = prefBusy || currentPref === 26500;
+    ui.routePrioritySave.disabled = prefBusy || Boolean(validateRoutePriority(rawPref)) || Number(String(rawPref).trim()) === currentPref;
     ui.advertiseExitNode.disabled = networkDisabled || (exitAdvertisementBlocked() && draft.advertiseExitNode !== true);
     ui.advertiseSave.disabled = networkDisabled || (draft.routes === null && draft.advertiseExitNode === null) ||
       (draft.advertiseExitNode === true && exitAdvertisementBlocked()) ||
@@ -1728,6 +1790,21 @@
   ui.advertiseSave.addEventListener("click", saveAdvertisement);
   ui.exitNodeIpv6Takeover.addEventListener("change", () => applyExitIpv6(ui.exitNodeIpv6Takeover.checked));
   ui.magicDNSEnabled.addEventListener("change", () => applyMagicDNS(ui.magicDNSEnabled.checked));
+  ui.routePriority.addEventListener("input", () => {
+    state.routePriorityDraft = ui.routePriority.value;
+    state.routePriorityError = null;
+    clearFeedback("routePriorityFeedback");
+    updateControls();
+  });
+  ui.routePrioritySave.addEventListener("click", () => applyRoutePriority(ui.routePriority.value));
+  ui.routePriorityDefault.addEventListener("click", () => {
+    state.routePriorityDraft = "13001";
+    applyRoutePriority(13001);
+  });
+  ui.routePriorityLan.addEventListener("click", () => {
+    state.routePriorityDraft = "26500";
+    applyRoutePriority(26500);
+  });
   ui.exitNodeSelect.addEventListener("change", () => {
     const selected = ui.exitNodeSelect.selectedOptions[0];
     if (ui.exitNodeSelect.disabled || !ui.exitNodeEnabled.checked || !selected || selected.disabled ||
@@ -1738,6 +1815,10 @@
     state.networkDraft[field] = value;
     clearFeedback("advertiseFeedback");
     state.advertiseError = null;
+    clearFeedback("routePriorityFeedback");
+    state.routePriorityError = null;
+    state.routePriorityDraft = null;
+    ui.routePriority.value = "";
     updateControls();
   };
   ui.advertiseRoutes.addEventListener("input", () => editAdvertisement("routes", ui.advertiseRoutes.value));
@@ -1839,6 +1920,10 @@
     state.networkError = null;
     clearFeedback("advertiseFeedback");
     state.advertiseError = null;
+    clearFeedback("routePriorityFeedback");
+    state.routePriorityError = null;
+    state.routePriorityDraft = null;
+    ui.routePriority.value = "";
     state.networkDraft = { exitNode: null, routes: null, advertiseExitNode: null };
     ui.advertiseRoutes.value = "";
     ui.advertiseExitNode.checked = false;
