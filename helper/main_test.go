@@ -836,8 +836,8 @@ func TestSetRouteRulePriorityUsesDaemonReconfig(t *testing.T) {
 	if r := b.setRouteRulePriority(context.Background(), 26500); !r.OK {
 		t.Fatalf("set 26500 failed: %+v", r)
 	}
-	if reconfigs != 1 || applied != 0 {
-		t.Fatalf("daemon reconfig = %d, legacy apply = %d, want 1 and 0", reconfigs, applied)
+	if reconfigs != 1 || applied != 1 {
+		t.Fatalf("daemon reconfig = %d, cleanup apply = %d, want 1 and 1", reconfigs, applied)
 	}
 }
 

@@ -1142,7 +1142,7 @@
     const rawPref = state.routePriorityDraft !== null ? state.routePriorityDraft : ui.routePriority.value;
     ui.routePriority.disabled = prefBusy;
     ui.routePriorityDefault.disabled = prefBusy || currentPref === 13001;
-    ui.routePriorityLan.disabled = prefBusy || currentPref === 26500;
+    ui.routePriorityLan.disabled = prefBusy || currentPref === 31500;
     ui.routePrioritySave.disabled = prefBusy || Boolean(validateRoutePriority(rawPref)) || Number(String(rawPref).trim()) === currentPref;
     ui.advertiseExitNode.disabled = networkDisabled || (exitAdvertisementBlocked() && draft.advertiseExitNode !== true);
     ui.advertiseSave.disabled = networkDisabled || (draft.routes === null && draft.advertiseExitNode === null) ||
@@ -1802,8 +1802,8 @@
     applyRoutePriority(13001);
   });
   ui.routePriorityLan.addEventListener("click", () => {
-    state.routePriorityDraft = "26500";
-    applyRoutePriority(26500);
+    state.routePriorityDraft = "31500";
+    applyRoutePriority(31500);
   });
   ui.exitNodeSelect.addEventListener("change", () => {
     const selected = ui.exitNodeSelect.selectedOptions[0];

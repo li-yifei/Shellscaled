@@ -954,8 +954,11 @@ func applyRouteRulePriority(ctx context.Context, pref int) error {
 			}
 		}
 		for _, oldPref := range existing {
+			// Android's ip implementations accept deletion by preference and
+			// may reject a fully specified rule when the printed mask differs
+			// from the kernel's original representation.
 			_, _ = exec.CommandContext(ctx, "/system/bin/ip", fam, "rule", "del",
-				"pref", strconv.Itoa(oldPref), "fwmark", "0x0/0x10030000", "table", "52").CombinedOutput()
+				"pref", strconv.Itoa(oldPref)).CombinedOutput()
 		}
 	}
 	return nil
@@ -983,20 +986,23 @@ func (b *backend) setRouteRulePriority(ctx context.Context, pref int) response {
 			return failed("无法保存路由表优先级")
 		}
 	}
-	if err := b.api(ctx, "POST", "debug?action=reconfig", nil, nil); err != nil {
-		if errors.Is(err, errDaemonUnreachable) {
+	reconfigErr := b.api(ctx, "POST", "debug?action=reconfig", nil, nil)
+	if reconfigErr != nil {
+		if errors.Is(reconfigErr, errDaemonUnreachable) {
 			return b.status(ctx)
 		}
-		message := err.Error()
+		message := reconfigErr.Error()
 		if !strings.HasPrefix(message, "LocalAPI 400: unknown action") && !strings.HasPrefix(message, "LocalAPI 501:") {
 			return failed("无法应用路由表优先级")
 		}
 		// Older daemons do not expose DebugReconfig. Keep the saved
-		// preference and update an already-installed rule as a best-effort
-		// compatibility path. The next daemon restart reads the same file.
-		if err := applyRouteRulePriorityFunc(ctx, pref); err != nil {
-			return failed("无法应用路由表优先级")
-		}
+		// preference and continue with the compatibility path below.
+	}
+	// Reconfig normally installs the new rule through the daemon. Run the
+	// bounded compatibility pass afterward as well so stale custom priorities
+	// are removed even when the daemon keeps its existing router instance.
+	if err := applyRouteRulePriorityFunc(ctx, pref); err != nil {
+		return failed("无法应用路由表优先级")
 	}
 	return b.status(ctx)
 }

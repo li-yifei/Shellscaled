@@ -22,7 +22,7 @@ Android 移植将自有 mask 放在 `0x1e000000`，tailscaled 外层传输 socke
 
 本移植保留 table 52，在优先级 12500 匹配 Tailnet 的 `100.64.0.0/10` 和 `fd7a:115c:a1e0::/48`，并排除自有 bypass mark。该规则早于 Android 17 secure VPN 的基础优先级。13001 后备规则只匹配 `fwmark 0x0/0x10030000`；它早于 bypassable VPN 基础优先级，且不能笼统认为晚于所有带 subpriority 的 secure VPN 规则。查表没有目标路由时继续使用 Android 后续规则；未选择出口节点时，该表没有互联网默认路由。出口节点开启或关闭时，已建立连接的处理见“出口节点”一节的“失效连接重置”。
 
-这意味着普通 Tailnet 地址和其他子网路由具有不同优先级。显式绑定到网络的 socket、更高优先级的 UID 规则、VPN lockdown 或其他 root 模块可能影响结果；不能据此推断所有 VPN 都兼容。出口节点也需要单独验收，不能从普通 Tailnet 共存测试推广。
+这意味着普通 Tailnet 地址和其他子网路由具有不同优先级。WebUI 的 Wi-Fi 预设使用 31500，给常见 Android 设备上最高到 31000 的 Wi-Fi 规则留出空间，同时低于 32000 的系统拒绝规则。厂商规则可能不同，仍应以设备实际的 `ip rule` 输出为准。显式绑定到网络的 socket、更高优先级的 UID 规则、VPN lockdown 或其他 root 模块可能影响结果；不能据此推断所有 VPN 都兼容。出口节点也需要单独验收，不能从普通 Tailnet 共存测试推广。
 
 原 Android fork 的实现存在 IPv4 / IPv6 规则重复遍历、命令回退遗漏 `Dst` / `Invert`、规则恢复监控仍使用 Linux 优先级范围等问题。当前已统一地址族筛选和命令 / netlink 参数，并按实际 Android 优先级识别删除事件；规则清理仍限定本模块的规则形状和 table，不全局 flush。
 
