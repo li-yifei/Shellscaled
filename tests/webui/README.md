@@ -193,4 +193,4 @@ channels, checks status reflects the preference without changing account/setting
 rejects invalid channels and mixed action fields, and restores the original
 channel in `finally`, including when another native assertion fails.
 The real About link is also manual-only; the native helper fixes its destination
-to `https://github.com/KyuubiRan/Shellscaled`, and the ordinary fixture never opens it.
+to `https://github.com/li-yifei/Shellscaled`, and the ordinary fixture never opens it.

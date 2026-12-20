@@ -14,7 +14,7 @@ Shell 语法与空白检查通过。夹具只使用私有临时载荷，没有�
 启动真实 daemon、改动管理器目录或访问账号，设备临时文件已清理。
 
 这些结果不代表真实 APatch 内核上的开机启动、WebUI、Android 11 兼容性
-或联网验收；[#1](https://github.com/KyuubiRan/Shellscaled/issues/1) 的服务问题
+或联网验收；[#1](https://github.com/li-yifei/Shellscaled/issues/1) 的服务问题
 仍需报告者提供版本、安装日志和经过脱敏的启动错误信息。
 
 ## 2026-10-28 安全审查修复回归

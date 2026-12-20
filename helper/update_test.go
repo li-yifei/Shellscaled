@@ -200,7 +200,7 @@ func (f *updateFixture) rebuild(t *testing.T) {
 	packageBytes := buffer.Bytes()
 	f.manifest.PackageSHA256 = testHash(packageBytes)
 	manifestBytes, _ := json.Marshal(f.manifest)
-	base := "https://github.com/KyuubiRan/tailscale-android-cli/releases/download/" + f.release.Tag + "/"
+	base := "https://github.com/li-yifei/tailscale-android-cli/releases/download/" + f.release.Tag + "/"
 	name := strings.TrimSuffix(f.manifest.PackageName, ".zip") + ".binary.json"
 	f.release.Assets = []releaseAsset{{Name: name, URL: base + name, Digest: "sha256:" + testHash(manifestBytes), Size: int64(len(manifestBytes))}, {Name: f.manifest.PackageName, URL: base + f.manifest.PackageName, Digest: "sha256:" + testHash(packageBytes), Size: int64(len(packageBytes))}}
 	releaseBytes, _ := json.Marshal([]binaryRelease{f.release})
@@ -264,7 +264,7 @@ func TestBinaryReleaseValidation(t *testing.T) {
 		{"missing API digest", func(f *updateFixture) { f.release.Assets[0].Digest = "" }},
 		{"oversized manifest", func(f *updateFixture) { f.release.Assets[0].Size = maxManifestSize + 1 }},
 		{"foreign repository", func(f *updateFixture) {
-			f.release.Assets[0].URL = strings.Replace(f.release.Assets[0].URL, "KyuubiRan/tailscale-android-cli", "other/repo", 1)
+			f.release.Assets[0].URL = strings.Replace(f.release.Assets[0].URL, "li-yifei/tailscale-android-cli", "other/repo", 1)
 		}},
 		{"duplicate manifest", func(f *updateFixture) { f.release.Assets = append(f.release.Assets, f.release.Assets[0]) }},
 		{"forged stable channel", func(f *updateFixture) {
@@ -318,7 +318,7 @@ func TestBinaryReleaseValidation(t *testing.T) {
 }
 
 func TestBinaryHTTPSBoundary(t *testing.T) {
-	for _, value := range []string{"https://github.com/KyuubiRan/tailscale-android-cli/releases/download/v1.2.3/a", "https://api.github.com/a", "https://release-assets.githubusercontent.com/a?signature=anonymous"} {
+	for _, value := range []string{"https://github.com/li-yifei/tailscale-android-cli/releases/download/v1.2.3/a", "https://api.github.com/a", "https://release-assets.githubusercontent.com/a?signature=anonymous"} {
 		if !allowedUpdateURL(value) {
 			t.Error("expected GitHub HTTPS URL")
 		}
@@ -870,7 +870,7 @@ func TestBinaryCLIReleaseNamesAndFlags(t *testing.T) {
 	if _, err := f.u.check(context.Background()); err == nil {
 		t.Fatal("CI run was not bound to asset basename")
 	}
-	oldRepo := releaseAsset{Name: "Tailscale-1.104.2-r5-arm64.zip", URL: "https://github.com/KyuubiRan/Shellscaled/releases/download/android-v1.104.2-dev.5/Tailscale-1.104.2-r5-arm64.zip", Digest: "sha256:" + strings.Repeat("a", 64), Size: 100}
+	oldRepo := releaseAsset{Name: "Tailscale-1.104.2-r5-arm64.zip", URL: "https://github.com/li-yifei/Shellscaled/releases/download/android-v1.104.2-dev.5/Tailscale-1.104.2-r5-arm64.zip", Digest: "sha256:" + strings.Repeat("a", 64), Size: 100}
 	if assetMatches(oldRepo, "android-v1.104.2-dev.5", maxPackageSize) {
 		t.Fatal("module repository was still accepted as the updater source")
 	}
@@ -891,7 +891,7 @@ func TestBinaryLatestStableBeyondRecentReleases(t *testing.T) {
 			f.manifest.TailscaleVersion, f.manifest.ReleaseChannel = "1.106.0", "stable"
 			f.manifest.PackageName = "Tailscale-1.106.0-r25-arm64.zip"
 			f.release.Tag, f.release.Prerelease = "android-v1.106.0-r25", false
-			f.release.HTMLURL = "https://github.com/KyuubiRan/tailscale-android-cli/releases/tag/" + f.release.Tag
+			f.release.HTMLURL = "https://github.com/li-yifei/tailscale-android-cli/releases/tag/" + f.release.Tag
 			f.release.PublishedAt = time.Date(2026, 10, 20, 0, 0, 0, 0, time.UTC)
 			f.rebuild(t)
 			stable, _ := json.Marshal(f.release)
@@ -1007,7 +1007,7 @@ func TestBinaryLatestStableAuthenticity(t *testing.T) {
 		{"preview", func(data map[string]any) { data["prerelease"] = true }},
 		{"preview tag with stable flag", func(data map[string]any) {
 			data["tag_name"] = "android-v1.102.0-dev.1"
-			data["html_url"] = "https://github.com/KyuubiRan/tailscale-android-cli/releases/tag/android-v1.102.0-dev.1"
+			data["html_url"] = "https://github.com/li-yifei/tailscale-android-cli/releases/tag/android-v1.102.0-dev.1"
 		}},
 		{"draft", func(data map[string]any) { data["draft"] = true }},
 		{"missing draft flag", func(data map[string]any) { delete(data, "draft") }},
@@ -1020,7 +1020,7 @@ func TestBinaryLatestStableAuthenticity(t *testing.T) {
 			f := newUpdateFixture(t, false)
 			// This stable is older than the valid list candidate, so silently
 			// filtering a forged latest response would incorrectly succeed.
-			base := binaryRelease{Tag: "android-v1.102.0-r1", HTMLURL: "https://github.com/KyuubiRan/tailscale-android-cli/releases/tag/android-v1.102.0-r1",
+			base := binaryRelease{Tag: "android-v1.102.0-r1", HTMLURL: "https://github.com/li-yifei/tailscale-android-cli/releases/tag/android-v1.102.0-r1",
 				PublishedAt: time.Date(2026, 10, 20, 0, 0, 0, 0, time.UTC)}
 			encoded, _ := json.Marshal(base)
 			var data map[string]any
@@ -1124,7 +1124,7 @@ func historicalFixtureRelease(t *testing.T, f *updateFixture, tag string, info b
 		SourceCommit: info.SourceCommit, Architecture: info.Architecture, BinarySHA256: info.BinarySHA256,
 		PackageName: name, PackageSHA256: strings.Repeat("c", 64), ReleaseChannel: channel}
 	data, _ := json.Marshal(m)
-	base := "https://github.com/KyuubiRan/tailscale-android-cli/releases/download/" + tag + "/"
+	base := "https://github.com/li-yifei/tailscale-android-cli/releases/download/" + tag + "/"
 	manifestName := strings.TrimSuffix(name, ".zip") + ".binary.json"
 	f.routes[base+manifestName] = data
 	return binaryRelease{Tag: tag, Prerelease: channel == "prerelease", PublishedAt: f.release.PublishedAt,

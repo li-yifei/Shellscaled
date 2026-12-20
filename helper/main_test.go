@@ -785,29 +785,59 @@ func TestSetRouteRulePriority(t *testing.T) {
 	defer func(old func(context.Context, int) error) { applyRouteRulePriorityFunc = old }(applyRouteRulePriorityFunc)
 	routeRulePriorityFile = filepath.Join(t.TempDir(), "state", "route-rule-priority")
 	var applied []int
+	var reconfigs int
 	applyRouteRulePriorityFunc = func(_ context.Context, pref int) error {
 		applied = append(applied, pref)
 		return nil
 	}
 	b := &backend{client: &http.Client{Transport: transportFunc(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Path == "/localapi/v0/debug" {
+			reconfigs++
+			return &http.Response{StatusCode: 400, Body: io.NopCloser(strings.NewReader(`unknown action "reconfig"`)), Header: make(http.Header)}, nil
+		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"BackendState":"Running"}`)), Header: make(http.Header)}, nil
 	})}}
 	if got := readRouteRulePriority(); got != defaultRouteRulePriority {
 		t.Fatalf("default priority = %d, want %d", got, defaultRouteRulePriority)
 	}
 	r := b.setRouteRulePriority(context.Background(), 26500)
-	if !r.OK || r.RouteRulePriority != 26500 || len(applied) != 1 || applied[0] != 26500 {
-		t.Fatalf("set 26500 failed: %+v applied=%v", r, applied)
+	if !r.OK || r.RouteRulePriority != 26500 || len(applied) != 1 || applied[0] != 26500 || reconfigs != 1 {
+		t.Fatalf("set 26500 failed: %+v applied=%v reconfigs=%d", r, applied, reconfigs)
 	}
 	if info, err := os.Stat(routeRulePriorityFile); err != nil || info.Mode().Perm() != 0600 {
 		t.Fatalf("priority file mode: %v %v", info, err)
 	}
 	r = b.setRouteRulePriority(context.Background(), defaultRouteRulePriority)
-	if !r.OK || r.RouteRulePriority != defaultRouteRulePriority || len(applied) != 2 || applied[1] != defaultRouteRulePriority {
-		t.Fatalf("reset default failed: %+v applied=%v", r, applied)
+	if !r.OK || r.RouteRulePriority != defaultRouteRulePriority || len(applied) != 2 || applied[1] != defaultRouteRulePriority || reconfigs != 2 {
+		t.Fatalf("reset default failed: %+v applied=%v reconfigs=%d", r, applied, reconfigs)
 	}
 	if _, err := os.Stat(routeRulePriorityFile); !os.IsNotExist(err) {
 		t.Fatalf("default priority must remove override file: %v", err)
+	}
+}
+
+func TestSetRouteRulePriorityUsesDaemonReconfig(t *testing.T) {
+	defer func(old string) { routeRulePriorityFile = old }(routeRulePriorityFile)
+	defer func(old func(context.Context, int) error) { applyRouteRulePriorityFunc = old }(applyRouteRulePriorityFunc)
+	routeRulePriorityFile = filepath.Join(t.TempDir(), "state", "route-rule-priority")
+	var applied int
+	var reconfigs int
+	applyRouteRulePriorityFunc = func(_ context.Context, _ int) error {
+		applied++
+		return nil
+	}
+	b := &backend{client: &http.Client{Transport: transportFunc(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Path == "/localapi/v0/debug" {
+			reconfigs++
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("ok\n")), Header: make(http.Header)}, nil
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"BackendState":"Running"}`)), Header: make(http.Header)}, nil
+	})}}
+	if r := b.setRouteRulePriority(context.Background(), 26500); !r.OK {
+		t.Fatalf("set 26500 failed: %+v", r)
+	}
+	if reconfigs != 1 || applied != 0 {
+		t.Fatalf("daemon reconfig = %d, legacy apply = %d, want 1 and 0", reconfigs, applied)
 	}
 }
 
@@ -1037,7 +1067,7 @@ func TestConsoleCommandHasFixedIntent(t *testing.T) {
 
 func TestAboutCommandHasFixedIntent(t *testing.T) {
 	cmd := aboutCommand(context.Background())
-	want := []string{"/system/bin/am", "start", "-W", "--user", "current", "-a", "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE", "-d", "https://github.com/KyuubiRan/Shellscaled"}
+	want := []string{"/system/bin/am", "start", "-W", "--user", "current", "-a", "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE", "-d", "https://github.com/li-yifei/Shellscaled"}
 	if cmd.Path != want[0] || !reflect.DeepEqual(cmd.Args, want) || cmd.Stdout != nil || cmd.Stderr != nil || cmd.WaitDelay != time.Second || cmd.Cancel == nil {
 		t.Fatal("project page must use a fixed external-browser intent without shell output")
 	}

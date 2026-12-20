@@ -131,7 +131,7 @@ def main():
             assert not rpc(action, channel="preview").get("ok"), "Channel override accepted outside channel action"
         for action in ("about", "login"):
             for fields in ({"command": ""}, {"command": None}, {"settings": None}, {"channel": None},
-                           {"url": "https://github.com/KyuubiRan/Shellscaled"}):
+                           {"url": "https://github.com/li-yifei/Shellscaled"}):
                 assert not rpc(action, **fields).get("ok"), "Fixed browser action accepted an extra field"
         # Valid login is covered only by synthetic LocalAPI/browser hooks in the
         # native tests. Never initiate authentication against the real account.

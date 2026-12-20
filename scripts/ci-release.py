@@ -22,8 +22,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 METADATA = ROOT / "module/version.json"
-CLI_REPO = "KyuubiRan/tailscale-android-cli"
-MODULE_REPO = "KyuubiRan/Shellscaled"
+CLI_REPO = "li-yifei/tailscale-android-cli"
+MODULE_REPO = "li-yifei/Shellscaled"
 CLI_URL = f"https://github.com/{CLI_REPO}.git"
 API = "https://api.github.com"
 VERSION = r"([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})"

@@ -27,8 +27,8 @@ import (
 	"time"
 )
 
-const releaseAPI = "https://api.github.com/repos/KyuubiRan/tailscale-android-cli/releases?per_page=20"
-const latestStableReleaseAPI = "https://api.github.com/repos/KyuubiRan/tailscale-android-cli/releases/latest"
+const releaseAPI = "https://api.github.com/repos/li-yifei/tailscale-android-cli/releases?per_page=20"
+const latestStableReleaseAPI = "https://api.github.com/repos/li-yifei/tailscale-android-cli/releases/latest"
 const binaryCompatibility = 1
 const maxPackageSize = 64 << 20
 const maxManifestSize = 16 << 10
@@ -273,7 +273,7 @@ func assetMatches(asset releaseAsset, tag string, maximum int64) bool {
 	if asset.Size <= 0 || asset.Size > maximum || !strings.HasPrefix(asset.Digest, "sha256:") || !digestPattern.MatchString(strings.TrimPrefix(asset.Digest, "sha256:")) {
 		return false
 	}
-	expected := "https://github.com/KyuubiRan/tailscale-android-cli/releases/download/" + tag + "/" + asset.Name
+	expected := "https://github.com/li-yifei/tailscale-android-cli/releases/download/" + tag + "/" + asset.Name
 	return releaseTagPattern.MatchString(tag) && asset.URL == expected
 }
 
@@ -473,7 +473,7 @@ func (u *binaryUpdater) releaseCandidates(ctx context.Context) ([]binaryRelease,
 	parts := releaseTagPattern.FindStringSubmatch(latest.Tag)
 	if latest.Draft == nil || *latest.Draft || latest.Prerelease == nil || *latest.Prerelease ||
 		len(parts) != 4 || parts[2] != "r" || latest.PublishedAt.IsZero() ||
-		latest.HTMLURL != "https://github.com/KyuubiRan/tailscale-android-cli/releases/tag/"+latest.Tag {
+		latest.HTMLURL != "https://github.com/li-yifei/tailscale-android-cli/releases/tag/"+latest.Tag {
 		return nil, errUpdateInvalid
 	}
 	stable := latest.binaryRelease

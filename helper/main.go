@@ -597,7 +597,7 @@ func aboutCommand(ctx context.Context) *exec.Cmd {
 	// The project link is code-owned; RPC data never selects the destination.
 	cmd := exec.CommandContext(ctx, "/system/bin/am", "start", "-W", "--user", "current",
 		"-a", "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE",
-		"-d", "https://github.com/KyuubiRan/Shellscaled")
+		"-d", "https://github.com/li-yifei/Shellscaled")
 	cmd.WaitDelay = time.Second
 	return cmd
 }
@@ -919,10 +919,14 @@ func applyRouteRulePriority(ctx context.Context, pref int) error {
 			if len(fields) < 6 || !strings.HasSuffix(fields[0], ":") {
 				continue
 			}
-			// Match only our fallback rule: "<pref>: from all fwmark 0x0/0x10030000 lookup 52"
-			if !strings.Contains(line, "fwmark 0x0/0x10030000") ||
+			// Match only an unscoped table-52 fallback rule. Some Android
+			// ip implementations omit the fwmark mask when they cannot
+			// print it, so accept both forms. Keep destination and inverted
+			// rules out of the match because those are separate Tailscale or
+			// system rules.
+			if !strings.Contains(line, "fwmark 0x0") ||
 				!strings.Contains(line, "lookup 52") ||
-				strings.Contains(line, " to ") {
+				strings.Contains(line, " to ") || strings.Contains(line, " not ") {
 				continue
 			}
 			p, err := strconv.Atoi(strings.TrimSuffix(fields[0], ":"))
@@ -942,9 +946,11 @@ func applyRouteRulePriority(ctx context.Context, pref int) error {
 		if !hasTarget {
 			if addOut, err := exec.CommandContext(ctx, "/system/bin/ip", fam, "rule", "add",
 				"pref", strconv.Itoa(pref), "fwmark", "0x0/0x10030000", "table", "52").CombinedOutput(); err != nil {
-				if !strings.Contains(string(addOut), "File exists") {
-					return fmt.Errorf("ip %s rule add pref %d: %w", fam, pref, err)
-				}
+				return fmt.Errorf("ip %s rule add pref %d: %s", fam, pref, strings.TrimSpace(string(addOut)))
+			}
+			verifyOut, verifyErr := exec.CommandContext(ctx, "/system/bin/ip", fam, "rule", "show").CombinedOutput()
+			if verifyErr != nil || !strings.Contains(string(verifyOut), strconv.Itoa(pref)+":") {
+				return fmt.Errorf("ip %s rule priority %d was not installed", fam, pref)
 			}
 		}
 		for _, oldPref := range existing {
@@ -977,8 +983,20 @@ func (b *backend) setRouteRulePriority(ctx context.Context, pref int) response {
 			return failed("无法保存路由表优先级")
 		}
 	}
-	if err := applyRouteRulePriorityFunc(ctx, pref); err != nil {
-		return failed("无法应用路由表优先级")
+	if err := b.api(ctx, "POST", "debug?action=reconfig", nil, nil); err != nil {
+		if errors.Is(err, errDaemonUnreachable) {
+			return b.status(ctx)
+		}
+		message := err.Error()
+		if !strings.HasPrefix(message, "LocalAPI 400: unknown action") && !strings.HasPrefix(message, "LocalAPI 501:") {
+			return failed("无法应用路由表优先级")
+		}
+		// Older daemons do not expose DebugReconfig. Keep the saved
+		// preference and update an already-installed rule as a best-effort
+		// compatibility path. The next daemon restart reads the same file.
+		if err := applyRouteRulePriorityFunc(ctx, pref); err != nil {
+			return failed("无法应用路由表优先级")
+		}
 	}
 	return b.status(ctx)
 }

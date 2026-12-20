@@ -4,9 +4,9 @@
 
 **简体中文** · [English](README.en.md)
 
-[![Release](https://img.shields.io/github/v/release/KyuubiRan/Shellscaled?style=flat-square&logo=github&label=Release&include_prereleases)](https://github.com/KyuubiRan/Shellscaled/releases)
+[![Release](https://img.shields.io/github/v/release/li-yifei/Shellscaled?style=flat-square&logo=github&label=Release&include_prereleases)](https://github.com/li-yifei/Shellscaled/releases)
 
-[下载最新版本](https://github.com/KyuubiRan/Shellscaled/releases) · Magisk / KernelSU · ARM64
+[下载最新版本](https://github.com/li-yifei/Shellscaled/releases) · Magisk / KernelSU · ARM64
 
 APatch 适配处于实验阶段，请使用包含该适配的预发布版本；APatch 下的服务启动仍在验证中。
 
@@ -34,7 +34,7 @@ APatch 适配处于实验阶段，请使用包含该适配的预发布版本；A
 
 ## 安装
 
-1. 从 [Release](https://github.com/KyuubiRan/Shellscaled/releases) 下载 **arm64** ZIP 安装包。
+1. 从 [Release](https://github.com/li-yifei/Shellscaled/releases) 下载 **arm64** ZIP 安装包。
 2. 在 **Magisk**、**KernelSU** 或 **APatch** 管理器中选择「从本地安装」，安装该 ZIP。
 3. 安装模块后，数秒内即自动生效，无需重启（设计上适用于各管理器，已在 KernelSU Next 上验证）；仅当 `tailscaled` 二进制有变化时才会重启它（tailnet 中断数秒），否则不会中断 tailnet。若无法即时生效，则回退为重启设备时启用。点击模块的运行按钮连接，首次使用时按提示登录。KernelSU 用户也可打开模块页面，点击「登录 Tailscale」完成登录。
 

@@ -140,7 +140,7 @@ The `console` action launches a fixed Android browser Intent for
 [official device management guide](https://tailscale.com/docs/features/access-control/device-management/how-to/filter).
 It accepts no URL or command arguments and discards ActivityManager output.
 The homepage `about` action similarly opens only
-`https://github.com/KyuubiRan/Shellscaled` in the system browser, with no caller
+`https://github.com/li-yifei/Shellscaled` in the system browser, with no caller
 URL or component. The WebView keeps its navigation and script restrictions; the command panel
 retains its existing Tailscale-only allowlist.
 
@@ -166,7 +166,7 @@ an in-flight status read, then runs before another refresh. Leaving the page
 cancels that queued intent; failed mutations are never automatically retried.
 
 The settings card checks only after a user request. Its source is the newest eligible
-public release of [the Android CLI fork](https://github.com/KyuubiRan/tailscale-android-cli),
+public release of [the Android CLI fork](https://github.com/li-yifei/tailscale-android-cli),
 using GitHub asset digests and the generated manifest. Users choose stable or preview in Settings, with the choice saved in
 private module data. Preview accepts non-draft prerelease and stable builds;
 stable accepts only stable builds. Merge the fixed latest-stable endpoint with

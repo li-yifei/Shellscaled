@@ -5,8 +5,8 @@ name: Shellscaled
 summary: Run Tailscale natively on rooted Android, with a KernelSU WebUI and offline installation.
 description: README.en.md
 license: BSD-3-Clause
-homepage: https://github.com/KyuubiRan/Shellscaled
-support: https://github.com/KyuubiRan/Shellscaled/issues
+homepage: https://github.com/li-yifei/Shellscaled
+support: https://github.com/li-yifei/Shellscaled/issues
 tags: [network, tailscale, vpn]
 authors:
   - name: KyuubiRan

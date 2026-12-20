@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   release:
-    if: github.repository == 'KyuubiRan/Shellscaled' && (github.ref_name == 'main' || github.ref_name == 'dev')
+    if: github.repository == 'li-yifei/Shellscaled' && (github.ref_name == 'main' || github.ref_name == 'dev')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -153,7 +153,7 @@ jobs:
           Path('.work/ci/notes.md').write_text(
               f"Tailscale {os.environ['RELEASE_VERSION']} for ARM64 Android (Magisk / KernelSU).\n\n"
               "Download the ZIP, install it in your root manager, and reboot. Updating preserves your login and settings.\n\n"
-              f"[CLI source: {tag}](https://github.com/KyuubiRan/tailscale-android-cli/releases/tag/{tag})\n")
+              f"[CLI source: {tag}](https://github.com/li-yifei/tailscale-android-cli/releases/tag/{tag})\n")
           PY
           title="Shellscaled $RELEASE_VERSION (${RELEASE_TAG##*-})"
           if [ "$CHANNEL" = prerelease ]; then title="$title RC"; extra+=(--prerelease); fi

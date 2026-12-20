@@ -4,9 +4,9 @@ Run Tailscale natively on rooted Android without occupying Android’s VPN slot.
 
 [简体中文](README.md) · **English**
 
-[![Release](https://img.shields.io/github/v/release/KyuubiRan/Shellscaled?style=flat-square&logo=github&label=Release&include_prereleases)](https://github.com/KyuubiRan/Shellscaled/releases)
+[![Release](https://img.shields.io/github/v/release/li-yifei/Shellscaled?style=flat-square&logo=github&label=Release&include_prereleases)](https://github.com/li-yifei/Shellscaled/releases)
 
-[Download the latest release](https://github.com/KyuubiRan/Shellscaled/releases) · Magisk / KernelSU · ARM64
+[Download the latest release](https://github.com/li-yifei/Shellscaled/releases) · Magisk / KernelSU · ARM64
 
 APatch support is experimental. Use a Pre-release containing the APatch changes; service startup under APatch is still being verified.
 
@@ -34,7 +34,7 @@ APatch support is experimental. Use a Pre-release containing the APatch changes;
 
 ## Installation
 
-1. Download the **arm64** ZIP package from [Releases](https://github.com/KyuubiRan/Shellscaled/releases).
+1. Download the **arm64** ZIP package from [Releases](https://github.com/li-yifei/Shellscaled/releases).
 2. In **Magisk**, **KernelSU** or **APatch Manager**, choose **Install from storage** and select the ZIP.
 3. Installing the module applies within seconds without a reboot (designed for all managers, verified on KernelSU Next). `tailscaled` restarts only when its binary changed, which interrupts the tailnet for a few seconds; otherwise the tailnet is not interrupted. If live update is not possible, the module activates at **reboot** instead. Tap the module action button to connect and follow the sign-in instructions. KernelSU users can also open the module page and choose **Sign in to Tailscale**.
 
