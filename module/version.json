@@ -1,8 +1,9 @@
 {
   "tailscaleVersion": "1.106.7",
-  "moduleRevision": 0,
-  "versionCode": 110600700,
-  "sourceCommit": "3b4621c0c52c545145e1c8f0687c2034514c64e2",
+  "moduleRevision": 1,
+  "versionCode": 110600701,
+  "sourceCommit": "e781e07f786cae6c19278dfd6f63c8e20153d855",
+  "cliReleaseTag": "android-v1.106.7-dev.5",
   "releaseChannel": "prerelease",
   "pending": false
 }
